@@ -49,7 +49,7 @@ def send_email_notification(title: str, content: str) -> bool:
 
     try:
         msg = MIMEMultipart("alternative")
-        msg["From"] = f"{from_name} <{username}>"
+        msg["From"] = formataddr((str(Header(from_name, "utf-8")), username))
         msg["To"] = ", ".join(to_list)
         msg["Subject"] = Header(title, "utf-8")
 
