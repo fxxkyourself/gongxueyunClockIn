@@ -182,6 +182,15 @@ def get_checkin_type() -> dict[str, str]:
         return {"type": "HOLIDAY", "display": "休息/节假日"}
 
 
+def _time_to_minutes(value: str, default: int) -> int:
+    """把 "HH:MM" 转成当天分钟数，解析失败返回 default。"""
+    try:
+        hour, minute = str(value).strip().split(":")
+        return int(hour) * 60 + int(minute)
+    except (ValueError, AttributeError):
+        return default
+
+
 def get_checkin_types() -> list[dict[str, str]]:
     """
     根据打卡模式获取打卡类型列表。
@@ -209,9 +218,13 @@ def get_checkin_types() -> list[dict[str, str]]:
         return []
 
     if mode == "twice_daily":
-        return [
-            {"type": "START", "display": "上班"},
-            {"type": "END", "display": "下班"},
-        ]
+        # 一天两次：早上打上班卡，下午打下班卡（以配置时间的中点为分界）
+        now = datetime.now(CST)
+        start = _time_to_minutes(ConfigManager.get("clockIn", "time", "start", default="09:00"), 9 * 60)
+        end = _time_to_minutes(ConfigManager.get("clockIn", "time", "end", default="17:00"), 17 * 60)
+        midpoint = (start + end) // 2
+        if now.hour * 60 + now.minute < midpoint:
+            return [{"type": "START", "display": "上班"}]
+        return [{"type": "END", "display": "下班"}]
     else:
         return [get_checkin_type()]
