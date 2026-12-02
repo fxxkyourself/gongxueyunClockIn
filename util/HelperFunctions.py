@@ -195,6 +195,19 @@ def get_checkin_types() -> list[dict[str, str]]:
         list[dict[str, str]]: 打卡类型列表，每个元素包含 type 和 display。
     """
     mode = ConfigManager.get("clockIn", "mode", default="single")
+    custom_days = ConfigManager.get("clockIn", "customDays", default=[1, 2, 3, 4, 5])
+    holidays_clock_in = ConfigManager.get("clockIn", "holidaysClockIn", default=False)
+
+    # 今天是否为工作日：星期在 customDays 内，且不是法定节假日
+    now = datetime.now(CST)
+    is_workday = now.isoweekday() in custom_days and is_workday_realtime()
+
+    if not is_workday:
+        # 非工作日：开启节假日打卡则打「休息/节假日」卡，否则跳过
+        if holidays_clock_in:
+            return [{"type": "HOLIDAY", "display": "休息/节假日"}]
+        return []
+
     if mode == "twice_daily":
         return [
             {"type": "START", "display": "上班"},
