@@ -889,12 +889,19 @@ def recognize_clickWord_captcha(target: str, wordlist: list) -> str:
     for word in wordlist:
         bbox = recognized_dict.get(word)
         if bbox:
-            # 生成随机坐标
-            x = random.randint(bbox[0], bbox[2])
-            y = random.randint(bbox[1], bbox[3])
+            # 使用文本框中心点 + 轻微抖动，避免点到字形边缘或背景导致校验失败
+            center_x = (bbox[0] + bbox[2]) // 2
+            center_y = (bbox[1] + bbox[3]) // 2
+            x = min(max(center_x + random.randint(-2, 2), bbox[0]), bbox[2])
+            y = min(max(center_y + random.randint(-2, 2), bbox[1]), bbox[3])
             random_coordinates.append({"x": x, "y": y})
         else:
             logger.warning(f"未找到字符: {word}")
+
+    # 没有识别全目标文字时直接返回空坐标，让上层换一张验证码重试，避免必然失败的提交
+    if len(random_coordinates) < len(wordlist):
+        logger.warning(f"识别结果不全（{len(random_coordinates)}/{len(wordlist)}），放弃本次验证码")
+        return json.dumps([], separators=(",", ":"))
 
     # 保存快照（检测框 + 点击坐标）
     if ENABLE_SNAPSHOTS:
