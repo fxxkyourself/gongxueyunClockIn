@@ -158,7 +158,7 @@ class ApiService:
 
     # def solve_click_word_captcha(self, max_retries: int = 5) -> str:
     # def solve_click_word_captcha(self, max_retries: int = 2) -> str:
-    def solve_click_word_captcha(self, max_retries: int = 2) -> dict:
+    def solve_click_word_captcha(self, max_retries: int = 5) -> dict:
         retry_count = 0
         while retry_count < max_retries:
 
